@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Sumeet's Maze</title>
+    <link rel="stylesheet" href="../styles/styles.css">
+    <script async defer data-website-id="25c88532-c668-48c6-b194-371974e6d1c7" src="https://stats.sumeetdube.in/script.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050505;
+            --primary: #00ffc6;
+            --glass: rgba(10, 10, 10, 0.95);
+            --font: 'Poppins', sans-serif;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: var(--bg);
+            font-family: var(--font);
+            color: white;
+            user-select: none;
+            touch-action: none;
+        }
+
+        /* --- NEW: Always Visible Back Button --- */
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 1000; /* High z-index ensures it's always clickable */
+            text-decoration: none;
+            color: var(--primary);
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid var(--primary);
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-weight: bold;
+            font-family: var(--font);
+            transition: 0.3s;
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .back-btn:hover {
+            background: var(--primary);
+            color: #000;
+            box-shadow: 0 0 20px var(--primary);
+            transform: scale(1.05);
+        }
+
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--glass);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: opacity 0.4s ease;
+        }
+
+        h1 {
+            font-size: 3rem;
+            color: var(--primary);
+            text-shadow: 0 0 30px var(--primary);
+            margin: 0 0 20px 0;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            text-align: center;
+        }
+
+        /* Profile Selection Styles */
+        .profile-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .profile-item {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid #333;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .profile-item:hover {
+            background: rgba(0, 255, 198, 0.1);
+            border-color: var(--primary);
+        }
+        .profile-name { font-weight: bold; font-size: 1.1rem; }
+        .profile-score { font-size: 0.8rem; color: #aaa; }
+
+        .new-user-btn {
+            background: transparent;
+            border: 1px dashed var(--primary);
+            color: var(--primary);
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+        .new-user-btn:hover { background: rgba(0, 255, 198, 0.1); }
+
+        /* Input Group */
+        #new-user-form {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+        input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid #333;
+            color: var(--primary);
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            outline: none;
+            text-align: center;
+            font-family: var(--font);
+            width: 250px;
+            margin-bottom: 15px;
+        }
+        input:focus { border-color: var(--primary); box-shadow: 0 0 15px var(--primary); }
+
+        .btn {
+            background: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: 800;
+            border-radius: 50px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.3s;
+            box-shadow: 0 0 10px rgba(0, 255, 198, 0.2);
+            margin-top: 10px;
+        }
+        .btn:hover { background: var(--primary); color: #000; box-shadow: 0 0 40px var(--primary); }
+
+        /* --- UPDATED HUD POSITION --- */
+        /* Moved to bottom so it doesn't overlap with Back Button */
+        #hud {
+            position: absolute;
+            bottom: 30px; 
+            left: 0;
+            width: 100%;
+            text-align: center;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .hud-item { font-size: 2.5rem; font-weight: 700; margin-bottom: 5px; text-shadow: 2px 2px 0 #000; font-family: monospace; }
+        
+        #leaderboard-section {
+            display: none;
+            margin-top: 20px;
+            width: 90%;
+            max-width: 400px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid #333;
+        }
+        table { width: 100%; border-collapse: collapse; color: #ccc; }
+        th { text-align: left; color: var(--primary); border-bottom: 1px solid #444; padding-bottom: 10px; }
+        td { padding: 10px 0; border-bottom: 1px solid #222; }
+        td:last-child { text-align: right; font-weight: bold; color: white; }
+        
+        .current-user-row { color: var(--primary); font-weight: bold; background: rgba(0,255,198,0.05); }
+        
+        #game-wrapper { position: relative; width: 100vw; height: 100vh; }
+        canvas { display: block; width: 100%; height: 100%; outline: none; }
+    </style>
+</head>
+<body>
+
+    <div id="game-wrapper">
+        
+        <a href="../games.html" class="back-btn">← Arcade</a>
+
+        <div id="overlay">
+            <h1 id="title-text">NEON MAZE</h1>
+            
+            <div id="start-screen">
+                <h3 style="margin-bottom:15px; color:#aaa;">Select Profile</h3>
+                <div id="profile-list" class="profile-list">
+                </div>
+                
+                <div id="new-user-form">
+                    <input type="text" id="player-name-input" placeholder="ENTER NAME" maxlength="10" autocomplete="off">
+                    <button class="btn" id="create-user-btn" data-umami-event="Game Start Click" data-umami-event-type="New User">START GAME</button>
+                    <button style="background:none; border:none; color:#666; margin-top:10px; cursor:pointer; text-decoration:underline;" onclick="showProfileList()">Cancel</button>
+                </div>
+
+                <div id="controls-hint" style="color:#666; margin-top:20px; font-size:0.9rem;">
+                    Desktop: Arrow Keys | Mobile: Tilt Device
+                </div>
+            </div>
+
+            <div id="end-screen" style="display:none; text-align: center;">
+                <h2 style="color:white; font-size:2rem; margin:0;">TIME: <span id="final-time" style="color:var(--primary)">0.00s</span></h2>
+                <div id="leaderboard-section">
+                    <table id="leaderboard-table">
+                        <thead><tr><th>#</th><th>NAME</th><th>TIME</th></tr></thead>
+                        <tbody id="leaderboard-body"></tbody>
+                    </table>
+                </div>
+                <button class="btn" id="restart-btn" style="margin-top: 25px;" data-umami-event="Game Restart/Next Level">NEXT LEVEL</button>
+                <button style="background:none; border:none; color:#666; margin-top:15px; cursor:pointer;" onclick="location.reload()" data-umami-event="Game Switch User">Switch User</button>
+            </div>
+        </div>
+
+        <div id="hud">
+            <div class="hud-item" id="timer-display">0.00</div>
+            <div class="hud-item" style="font-size:1rem; color:var(--primary);" id="player-display"></div>
+        </div>
+
+        <canvas id="webgl"></canvas>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'https://esm.sh/three@0.160.0';
+        import * as CANNON from 'https://esm.sh/cannon-es@0.20.0';
+
+        const CONFIG = {
+            colors: {
+                bg: 0x050505,
+                wall: 0x000000,
+                wallEdge: 0x00ffc6,
+                ball: 0x00ffc6,
+                floor: 0x111111
+            },
+            mazeSize: 21,
+            wallHeight: 1.2,
+            ballRadius: 0.3,
+            speed: 18
+        };
+
+        let scene, camera, renderer, world;
+        let ballMesh, ballBody;
+        let mazeMeshes = [], mazeBodies = [];
+        let isPlaying = false;
+        let startTime = 0;
+        let currentUser = null; // { name: "Sumeet", bestTime: 12.5 }
+        let goalPos = new THREE.Vector3();
+        const input = { up: false, down: false, left: false, right: false };
+        const mobileInput = { x: 0, y: 0 };
+        let matBall, matWall, matFloor;
+
+        // --- USER MANAGEMENT START ---
+        const STORAGE_KEY = 'neonMazeUsers_v6';
+
+        function getUsers() {
+            return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        }
+
+        function saveUser(name, time) {
+            let users = getUsers();
+            let userIndex = users.findIndex(u => u.name === name);
+            
+            if (userIndex >= 0) {
+                // Update existing user only if time is better (lower)
+                if (time < users[userIndex].bestTime) {
+                    users[userIndex].bestTime = parseFloat(time);
+                }
+                users[userIndex].lastPlayed = Date.now(); // Update last played for sorting
+            } else {
+                // Create new user
+                users.push({ name: name, bestTime: parseFloat(time), lastPlayed: Date.now() });
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
+            return users.find(u => u.name === name); // Return updated user obj
+        }
+
+        function initProfileScreen() {
+            const listEl = document.getElementById('profile-list');
+            const users = getUsers().sort((a, b) => b.lastPlayed - a.lastPlayed); // Most recent first
+
+            listEl.innerHTML = '';
+            
+            if (users.length > 0) {
+                users.forEach(user => {
+                    const item = document.createElement('div');
+                    item.className = 'profile-item';
+                    item.innerHTML = `
+                        <span class="profile-name">${user.name}</span>
+                        <span class="profile-score">Best: ${user.bestTime}s</span>
+                    `;
+                    // UMAMI TRACKING: Existing User Selection
+                    item.onclick = () => {
+                        selectUser(user);
+                        if (typeof umami !== 'undefined') {
+                            umami.track('Game Start Click', { type: 'Existing User', user_name: user.name });
+                        }
+                    };
+                    listEl.appendChild(item);
+                });
+            }
+
+            const newUserBtn = document.createElement('div');
+            newUserBtn.className = 'new-user-btn';
+            newUserBtn.innerText = '+ ADD NEW USER';
+            newUserBtn.onclick = showNewUserForm;
+            listEl.appendChild(newUserBtn);
+        }
+
+        window.showNewUserForm = function() {
+            document.getElementById('profile-list').style.display = 'none';
+            document.getElementById('new-user-form').style.display = 'flex';
+            document.getElementById('player-name-input').focus();
+        }
+
+        window.showProfileList = function() {
+            document.getElementById('new-user-form').style.display = 'none';
+            document.getElementById('profile-list').style.display = 'flex';
+        }
+
+        function selectUser(user) {
+            currentUser = user;
+            startGame();
+        }
+
+        document.getElementById('create-user-btn').addEventListener('click', () => {
+            const name = document.getElementById('player-name-input').value.trim();
+            if(!name) return alert("Enter name");
+            
+            // Save immediately with a dummy high score (999) so they exist
+            let users = getUsers();
+            if(!users.find(u => u.name === name)) {
+                users.push({ name: name, bestTime: 999, lastPlayed: Date.now() });
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
+            }
+            currentUser = users.find(u => u.name === name);
+            startGame();
+            // Umami tracking is added via the data-umami-event in the HTML for this button
+        });
+        // --- USER MANAGEMENT END ---
+
+        init();
+        initProfileScreen();
+
+        function init() {
+            const canvas = document.querySelector('#webgl');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(CONFIG.colors.bg);
+            scene.fog = new THREE.FogExp2(CONFIG.colors.bg, 0.04);
+
+            camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+            
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            scene.add(new THREE.AmbientLight(0xffffff, 0.1));
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+            dirLight.position.set(10, 20, 10);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.set(2048, 2048);
+            scene.add(dirLight);
+
+            world = new CANNON.World();
+            world.gravity.set(0, -30, 0);
+
+            matBall = new CANNON.Material();
+            matWall = new CANNON.Material();
+            matFloor = new CANNON.Material();
+
+            world.addContactMaterial(new CANNON.ContactMaterial(matBall, matWall, { friction: 0.0, restitution: 0.0 }));
+            world.addContactMaterial(new CANNON.ContactMaterial(matBall, matFloor, { friction: 0.5, restitution: 0.1 }));
+
+            setupFloor();
+            setupBall();
+
+            window.addEventListener('resize', onResize);
+            document.addEventListener('keydown', (e) => handleKey(e, true));
+            document.addEventListener('keyup', (e) => handleKey(e, false));
+            document.getElementById('restart-btn').addEventListener('click', resetAndRegenerate);
+            if (window.DeviceOrientationEvent) window.addEventListener('deviceorientation', handleTilt);
+
+            animate();
+        }
+
+        // ... (Maze Generation same as V5) ...
+        function generateMazeData(width, height) {
+            const map = Array.from({ length: height }, () => Array(width).fill(1));
+            function carve(x, y) {
+                const directions = [[0, -2], [0, 2], [-2, 0], [2, 0]].sort(() => Math.random() - 0.5);
+                directions.forEach(([dx, dy]) => {
+                    const nx = x + dx, ny = y + dy;
+                    if (nx > 0 && nx < width - 1 && ny > 0 && ny < height - 1 && map[ny][nx] === 1) {
+                        map[y + dy / 2][x + dx / 2] = 0;
+                        map[ny][nx] = 0;
+                        carve(nx, ny);
+                    }
+                });
+            }
+            map[1][1] = 0; carve(1, 1);
+            
+            // Braiding logic (Create loops)
+            for(let y = 1; y < height - 1; y++) {
+                for(let x = 1; x < width - 1; x++) {
+                    if(map[y][x] === 1) {
+                        const v = (map[y-1][x] === 0 && map[y+1][x] === 0);
+                        const h = (map[y][x-1] === 0 && map[y][x+1] === 0);
+                        if((v || h) && Math.random() > 0.85) map[y][x] = 0; 
+                    }
+                }
+            }
+
+            map[height - 2][width - 2] = 0;
+            map[1][1] = 9;
+            map[height - 2][width - 2] = 2;
+            return map;
+        }
+
+        function buildMaze() {
+            mazeMeshes.forEach(m => scene.remove(m));
+            mazeBodies.forEach(b => world.removeBody(b));
+            mazeMeshes = []; mazeBodies = [];
+
+            const levelMap = generateMazeData(CONFIG.mazeSize, CONFIG.mazeSize);
+            const boxGeo = new THREE.BoxGeometry(1, CONFIG.wallHeight, 1);
+            const wallMat = new THREE.MeshBasicMaterial({ color: CONFIG.colors.wall });
+            const edgeGeo = new THREE.EdgesGeometry(boxGeo);
+            
+            // FIX FOR FLICKERING: polygonOffset
+            // This tells GPU to draw lines "closer" to camera than the wall box
+            const edgeMat = new THREE.LineBasicMaterial({ 
+                color: CONFIG.colors.wallEdge, 
+                linewidth: 2,
+                polygonOffset: true,
+                polygonOffsetFactor: -1, // negative pulls it forward
+                polygonOffsetUnits: -1
+            });
+
+            levelMap.forEach((row, z) => {
+                row.forEach((tile, x) => {
+                    const posX = x - levelMap[0].length / 2;
+                    const posZ = z - levelMap.length / 2;
+
+                    if (tile === 1) {
+                        const mesh = new THREE.Mesh(boxGeo, wallMat);
+                        mesh.position.set(posX, CONFIG.wallHeight / 2, posZ);
+                        mesh.castShadow = true;
+                        mesh.receiveShadow = true;
+                        mesh.add(new THREE.LineSegments(edgeGeo, edgeMat));
+
+                        scene.add(mesh);
+                        mazeMeshes.push(mesh);
+
+                        const body = new CANNON.Body({ mass: 0, material: matWall });
+                        body.addShape(new CANNON.Box(new CANNON.Vec3(0.5, CONFIG.wallHeight / 2, 0.5)));
+                        body.position.copy(mesh.position);
+                        world.addBody(body);
+                        mazeBodies.push(body);
+                    } 
+                    else if (tile === 9) resetBall(posX, posZ);
+                    else if (tile === 2) {
+                        goalPos.set(posX, 0, posZ);
+                        const goal = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshBasicMaterial({ color: CONFIG.colors.ball, transparent: true, opacity: 0.4, side: THREE.DoubleSide }));
+                        goal.rotation.x = -Math.PI / 2;
+                        goal.position.set(posX, 0.02, posZ);
+                        scene.add(goal);
+                        mazeMeshes.push(goal);
+                        
+                        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.2, 5, 0.2), new THREE.MeshBasicMaterial({ color: CONFIG.colors.ball, transparent: true, opacity: 0.2 }));
+                        pillar.position.set(posX, 2.5, posZ);
+                        scene.add(pillar);
+                        mazeMeshes.push(pillar);
+                    }
+                });
+            });
+        }
+
+        function setupFloor() {
+            const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({ color: CONFIG.colors.floor, roughness: 0.8 }));
+            floor.rotation.x = -Math.PI / 2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+            const floorBody = new CANNON.Body({ mass: 0, material: matFloor });
+            floorBody.addShape(new CANNON.Plane());
+            floorBody.quaternion.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), -Math.PI / 2);
+            world.addBody(floorBody);
+        }
+
+        function setupBall() {
+            ballMesh = new THREE.Mesh(new THREE.SphereGeometry(CONFIG.ballRadius, 32, 32), new THREE.MeshBasicMaterial({ color: CONFIG.colors.ball }));
+            scene.add(ballMesh);
+            ballMesh.add(new THREE.PointLight(CONFIG.colors.ball, 1, 5));
+
+            ballBody = new CANNON.Body({ mass: 5, material: matBall, linearDamping: 0.5, angularDamping: 0.5 });
+            ballBody.addShape(new CANNON.Sphere(CONFIG.ballRadius));
+            ballBody.position.set(0, -10, 0); 
+            world.addBody(ballBody);
+        }
+
+        function resetBall(x, z) {
+            ballBody.position.set(x, 2, z);
+            ballBody.velocity.set(0, 0, 0);
+            ballBody.angularVelocity.set(0, 0, 0);
+            ballMesh.position.copy(ballBody.position);
+        }
+
+        function startGame() {
+            document.getElementById('player-display').innerText = currentUser.name;
+            resetAndRegenerate();
+        }
+
+        function resetAndRegenerate() {
+            document.getElementById('overlay').style.opacity = 0;
+            setTimeout(() => document.getElementById('overlay').style.display = 'none', 400);
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('end-screen').style.display = 'none';
+            
+            isPlaying = false;
+            buildMaze();
+            startTime = Date.now();
+            isPlaying = true;
+
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                DeviceOrientationEvent.requestPermission().catch(()=>{});
+            }
+        }
+
+        function finishGame() {
+            isPlaying = false;
+            const time = ((Date.now() - startTime) / 1000).toFixed(2);
+            document.getElementById('final-time').innerText = time + "s";
+            
+            // Save score to current user
+            saveUser(currentUser.name, time);
+            
+            renderLeaderboard();
+            
+            const overlay = document.getElementById('overlay');
+            overlay.style.display = 'flex';
+            setTimeout(() => overlay.style.opacity = 1, 10);
+            document.getElementById('end-screen').style.display = 'block';
+
+            // =======================================================
+            // UMAMI TRACKING: Game Finish Event
+            // =======================================================
+            if (typeof umami !== 'undefined') {
+                umami.track('Neon Maze Finished', { 
+                    user: currentUser.name, 
+                    time: parseFloat(time), 
+                    maze_size: CONFIG.mazeSize 
+                });
+            }
+            // =======================================================
+        }
+
+        function renderLeaderboard() {
+            // Get top 5 users by best time
+            const users = getUsers().filter(u => u.bestTime < 900).sort((a,b) => a.bestTime - b.bestTime).slice(0, 5);
+            const body = document.getElementById('leaderboard-body');
+            document.getElementById('leaderboard-section').style.display = users.length ? 'block' : 'none';
+            
+            body.innerHTML = users.map((u, i) => {
+                const isMe = u.name === currentUser.name ? 'current-user-row' : '';
+                return `<tr class="${isMe}"><td>${i+1}</td><td>${u.name}</td><td>${u.bestTime}s</td></tr>`;
+            }).join('');
+        }
+
+        function handleKey(e, pressed) {
+            switch(e.key) {
+                case 'ArrowUp': case 'w': input.up = pressed; break;
+                case 'ArrowDown': case 's': input.down = pressed; break;
+                case 'ArrowLeft': case 'a': input.left = pressed; break;
+                case 'ArrowRight': case 'd': input.right = pressed; break;
+            }
+        }
+        function handleTilt(e) {
+            // --- INCREASED SENSITIVITY FIX ---
+            // Changed divisor from 20 to 10. This makes 10 degrees of tilt equal 100% input.
+            const sensitivity = 10; 
+            mobileInput.y = (Math.max(-sensitivity, Math.min(sensitivity, e.beta||0))) / sensitivity;
+            mobileInput.x = (Math.max(-sensitivity, Math.min(sensitivity, e.gamma||0))) / sensitivity;
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            world.fixedStep();
+
+            if (isPlaying) {
+                let fx = 0, fz = 0;
+                if (input.up) fz = -1;
+                if (input.down) fz = 1;
+                if (input.left) fx = -1;
+                if (input.right) fx = 1;
+                if (Math.abs(mobileInput.x) > 0.1 || Math.abs(mobileInput.y) > 0.1) { fx = mobileInput.x; fz = mobileInput.y; }
+
+                const speed = CONFIG.speed;
+                ballBody.applyForce(new CANNON.Vec3(fx * speed, 0, fz * speed), ballBody.position);
+                document.getElementById('timer-display').innerText = ((Date.now() - startTime)/1000).toFixed(2);
+
+                if (Math.abs(ballMesh.position.x - goalPos.x) < 0.5 && Math.abs(ballMesh.position.z - goalPos.z) < 0.5) finishGame();
+                if (ballMesh.position.y < -5) resetBall(0,0);
+            }
+
+            ballMesh.position.copy(ballBody.position);
+            ballMesh.quaternion.copy(ballBody.quaternion);
+
+            // --- CAMERA JITTER FIX ---
+            // Changed lerp from 0.12 to 0.06 for smoother tracking
+            const targetPos = new THREE.Vector3(ballMesh.position.x, ballMesh.position.y + 6, ballMesh.position.z + 4);
+            camera.position.lerp(targetPos, 0.06); 
+            camera.lookAt(ballMesh.position);
+
+            renderer.render(scene, camera);
+        }
+
+        function onResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+    </script>
+</body>
+</html>

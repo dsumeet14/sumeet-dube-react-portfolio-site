@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Neon Runner</title>
+    
+    <script async defer data-website-id="25c88532-c668-48c6-b194-371974e6d1c7" src="https://stats.sumeetdube.in/script.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --player-color: #00ffc6;
+            --obstacle-color: #ff55aa;
+            --font: 'Poppins', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box; 
+            -webkit-tap-highlight-color: transparent;
+            touch-action: none; 
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: #0b111a;
+            background-image: linear-gradient(to bottom, #0f2027, #203a43, #2c5364);
+            color: #fff;
+            font-family: var(--font);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100dvh; 
+            width: 100vw;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        /* 2. ARCADE BUTTON - HIGHEST Z-INDEX & CLICKABLE */
+        .back-btn {
+            position: absolute;
+            top: max(20px, env(safe-area-inset-top));
+            left: max(20px, env(safe-area-inset-left));
+            z-index: 9999; 
+            text-decoration: none;
+            color: var(--player-color);
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid var(--player-color);
+            padding: 8px 15px;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            backdrop-filter: blur(5px);
+            pointer-events: auto;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 1; 
+        }
+
+        #player {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            left: 20%;
+            top: 50%;
+            z-index: 10;
+            will-change: transform, top;
+        }
+        #player svg { width: 100%; height: 100%; display: block; }
+
+        /* TAP HINT */
+        #tap-hint {
+            position: absolute;
+            top: 60%;
+            width: 100%;
+            text-align: center;
+            color: #aaa;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            animation: pulse 1.5s infinite;
+            pointer-events: none;
+            z-index: 20;
+            display: none;
+        }
+        @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+
+        .obstacle {
+            position: absolute;
+            left: 0;
+            width: 60px;
+            background: var(--obstacle-color); 
+            border: 2px solid #fff;
+            z-index: 5;
+            will-change: transform;
+        }
+        .obstacle.top { top: 0; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; border-top: none; }
+        .obstacle.bottom { bottom: 0; border-top-left-radius: 10px; border-top-right-radius: 10px; border-bottom: none; }
+
+        #hud {
+            position: absolute;
+            top: 15%; 
+            width: 100%;
+            text-align: center;
+            z-index: 8;
+            pointer-events: none;
+        }
+        #score-display { color: white; font-size: 4rem; font-weight: 800; line-height: 1; }
+        #best-score-display { font-size: 1rem; opacity: 0.8; color: #ccc; margin-top: 5px; }
+
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(11, 17, 26, 0.98);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .screen-section {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 340px;
+            padding: 20px;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            color: var(--player-color);
+            text-transform: uppercase;
+            text-align: center;
+            margin: 0 0 20px 0;
+            letter-spacing: 2px;
+        }
+
+        .profile-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            max-height: 40vh;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            padding: 0 5px;
+            touch-action: pan-y;
+        }
+        .profile-item {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid #444;
+            padding: 15px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            touch-action: manipulation;
+            transition: 0.2s;
+        }
+        .profile-item:active { background: rgba(0, 255, 198, 0.1); border-color: var(--player-color); }
+        
+        .btn {
+            background: var(--player-color);
+            color: #000;
+            border: none;
+            padding: 16px 0;
+            font-size: 1.1rem;
+            font-weight: 800;
+            border-radius: 50px;
+            cursor: pointer;
+            text-transform: uppercase;
+            width: 100%;
+            margin-bottom: 15px;
+            touch-action: manipulation;
+            box-shadow: 0 4px 15px rgba(0, 255, 198, 0.3);
+        }
+        
+        .new-user-btn {
+            background: transparent;
+            border: 1px solid #555;
+            color: #aaa;
+            padding: 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 0.9rem;
+            width: 100%;
+            touch-action: manipulation;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .new-user-btn:active { background: rgba(255,255,255,0.1); color: white; border-color: white; }
+
+        input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid #444;
+            color: #fff;
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 12px;
+            outline: none;
+            text-align: center;
+            width: 100%;
+            margin-bottom: 20px;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        input:focus { border-color: var(--player-color); }
+
+        .character-select-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            width: 100%;
+            margin-bottom: 25px;
+        }
+        .char-option {
+            aspect-ratio: 1;
+            padding: 8px;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid #444;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .char-option.selected { border-color: var(--player-color); background: rgba(0, 255, 198, 0.15); box-shadow: 0 0 15px rgba(0, 255, 198, 0.2); }
+        .char-option svg { width: 100%; height: 100%; }
+
+        table { width: 100%; border-collapse: collapse; color: #ddd; font-size: 0.9rem; }
+        td { padding: 10px; border-bottom: 1px solid #333; }
+        tr:last-child td { border-bottom: none; }
+        
+        .btn:active { opacity: 0.9; transform: scale(0.98); }
+    </style>
+</head>
+<body>
+
+    <a href="../games.html" class="back-btn">← Arcade</a>
+    
+    <div id="game-container">
+        <div id="player" style="display:none;"></div>
+        <div id="tap-hint">TAP TO START</div>
+        <div id="hud" style="display:none;">
+            <span id="score-display">0</span>
+            <div id="best-score-display">BEST: 0</div>
+        </div>
+
+        <div id="overlay">
+            <div id="screen-profiles" class="screen-section">
+                <h1>NEON RUNNER</h1>
+                <div style="color:#aaa; margin-bottom:15px; font-size:0.8rem; letter-spacing: 1px;">SELECT PILOT</div>
+                <div id="profile-list" class="profile-list"></div>
+                <button class="new-user-btn" onclick="ui.showNewUser()">+ Create New Pilot</button>
+            </div>
+
+            <div id="screen-new-user" class="screen-section">
+                <h1>NEW PILOT</h1>
+                <input type="text" id="name-input" placeholder="ENTER NAME" maxlength="8" autocomplete="off">
+                <div style="color:#aaa; margin-bottom:15px; font-size:0.8rem; letter-spacing: 1px;">CHOOSE SHIP</div>
+                <div class="character-select-grid" id="char-grid"></div>
+                <button class="btn" onclick="game.createUser()">READY TO FLY</button>
+                <button class="new-user-btn" onclick="ui.showProfiles()">CANCEL</button>
+            </div>
+
+            <div id="screen-ready" class="screen-section">
+                <h2 id="ready-name" style="color:white; margin:0; font-size:2.5rem; text-align:center; text-transform: uppercase;"></h2>
+                <div id="ready-char" style="width:100px; height:100px; margin:30px 0;"></div>
+                <button class="btn" onclick="game.enterHoverMode()">START FLIGHT</button>
+                <button class="new-user-btn" onclick="ui.showProfiles()">SWITCH PILOT</button>
+            </div>
+
+            <div id="screen-gameover" class="screen-section">
+                <h1 style="color:#ff4444; font-size:3rem; margin-bottom:5px;">CRASHED!</h1>
+                <div style="color:#aaa; font-size:0.9rem;">FINAL SCORE</div>
+                <div id="final-score" style="color:white; font-size:4rem; font-weight:800; line-height:1;">0</div>
+                <div id="new-best-alert" style="color:var(--player-color); font-weight:bold; height:20px; margin-bottom:20px;"></div>
+                
+                <div style="background:rgba(255,255,255,0.05); padding:15px; border-radius:15px; width:100%; border: 1px solid #333;">
+                    <table id="leaderboard-table">
+                        <tbody id="leaderboard-body"></tbody>
+                    </table>
+                </div>
+
+                <div style="display:flex; gap:15px; width:100%; margin-top:20px;">
+                    <button class="btn" style="margin-bottom:0;" onclick="game.enterHoverMode()">RETRY</button>
+                    <button class="new-user-btn" style="border-color:#555;" onclick="location.reload()">EXIT</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SVGS = {
+            'bird': `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#00ffc6" stroke="white" stroke-width="2"/><circle cx="28" cy="15" r="5" fill="white"/><circle cx="30" cy="15" r="2" fill="black"/><path d="M 30 22 Q 38 24 30 30" fill="#ff9900"/><path d="M 8 22 Q 2 18 8 14" fill="#00cc99"/></svg>`,
+            'rocket': `<svg viewBox="0 0 40 40"><path d="M 20 2 Q 35 20 30 35 L 10 35 Q 5 20 20 2" fill="#ff4444" stroke="white" stroke-width="2"/><circle cx="20" cy="20" r="6" fill="#00eeff" stroke="white" stroke-width="2"/><path d="M 12 35 L 20 45 L 28 35" fill="orange"/></svg>`,
+            'jet': `<svg viewBox="0 0 40 40"><path d="M 5 25 L 35 25 L 20 5 Z" fill="#aa00ff" stroke="white" stroke-width="2"/><path d="M 15 25 L 20 35 L 25 25" fill="#aa00ff" stroke="white" stroke-width="2"/><circle cx="20" cy="20" r="4" fill="#00ffc6"/></svg>`,
+            'ufo': `<svg viewBox="0 0 40 40"><ellipse cx="20" cy="25" rx="18" ry="6" fill="#888" stroke="white" stroke-width="2"/><path d="M 10 25 Q 20 5 30 25" fill="#00ff00" stroke="white" stroke-width="2"/><circle cx="12" cy="25" r="2" fill="red"/><circle cx="20" cy="28" r="2" fill="red"/><circle cx="28" cy="25" r="2" fill="red"/></svg>`
+        };
+
+        const ui = {
+            screens: ['screen-profiles', 'screen-new-user', 'screen-ready', 'screen-gameover'],
+            show: function(id) {
+                this.screens.forEach(s => document.getElementById(s).style.display = 'none');
+                document.getElementById(id).style.display = 'flex';
+                document.getElementById('overlay').style.display = 'flex';
+            },
+            hideOverlay: function() { document.getElementById('overlay').style.display = 'none'; },
+            showProfiles: function() {
+                const list = document.getElementById('profile-list');
+                list.innerHTML = '';
+                const users = JSON.parse(localStorage.getItem('runner_profiles_v6') || '[]');
+                if(users.length === 0) return this.showNewUser();
+                users.sort((a,b) => b.lastPlayed - a.lastPlayed).forEach(u => {
+                    const div = document.createElement('div');
+                    div.className = 'profile-item';
+                    div.innerHTML = `<span>${u.name}</span> <span>${u.best}</span>`;
+                    div.onclick = () => game.selectUser(u);
+                    list.appendChild(div);
+                });
+                this.show('screen-profiles');
+            },
+            showNewUser: function() {
+                const grid = document.getElementById('char-grid');
+                grid.innerHTML = '';
+                Object.keys(SVGS).forEach(key => {
+                    const div = document.createElement('div');
+                    div.className = 'char-option';
+                    if(key === 'bird') div.classList.add('selected');
+                    div.innerHTML = SVGS[key];
+                    div.onclick = () => {
+                        document.querySelectorAll('.char-option').forEach(el => el.classList.remove('selected'));
+                        div.classList.add('selected');
+                        game.tempChar = key;
+                    };
+                    grid.appendChild(div);
+                });
+                game.tempChar = 'bird'; 
+                this.show('screen-new-user');
+                setTimeout(() => document.getElementById('name-input').focus(), 100);
+            },
+            showReady: function(user) {
+                document.getElementById('ready-name').innerText = user.name;
+                document.getElementById('ready-char').innerHTML = SVGS[user.char || 'bird'];
+                this.show('screen-ready');
+            },
+            showGameOver: function(score, isBest) {
+                document.getElementById('final-score').innerText = score;
+                document.getElementById('new-best-alert').innerText = isBest ? "NEW RECORD!" : "";
+                const users = JSON.parse(localStorage.getItem('runner_profiles_v6') || '[]');
+                const tbody = document.getElementById('leaderboard-body');
+                tbody.innerHTML = users.sort((a,b) => b.best - a.best).slice(0,5).map((u, i) => `
+                    <tr><td style="color:${u.name === game.user.name ? '#00ffc6' : '#888'}">${i+1}. ${u.name}</td><td style="text-align:right">${u.best}</td></tr>
+                `).join('');
+                this.show('screen-gameover');
+            }
+        };
+
+        const game = {
+            running: false,
+            isHovering: false,
+            user: null,
+            tempChar: 'bird',
+            score: 0,
+            py: 0, vy: 0,
+            obstacles: [],
+            lastTime: 0, lastSpawn: 0, loopId: null,
+            
+            GRAVITY: 0.25, JUMP: -6.5, SPEED: 4, GAP: 200, INTERVAL: 1400,
+
+            init: function() {
+                const last = localStorage.getItem('last_runner_user');
+                if(last) {
+                    const users = JSON.parse(localStorage.getItem('runner_profiles_v6') || '[]');
+                    const user = users.find(u => u.name === last);
+                    if(user) return this.selectUser(user);
+                }
+                ui.showProfiles();
+            },
+
+            createUser: function() {
+                const name = document.getElementById('name-input').value.trim().toUpperCase();
+                if(!name) return;
+                const users = JSON.parse(localStorage.getItem('runner_profiles_v6') || '[]');
+                let user = users.find(u => u.name === name);
+                if(!user) {
+                    user = { name, best: 0, char: this.tempChar, lastPlayed: Date.now() };
+                    users.push(user);
+                } else { user.char = this.tempChar; user.lastPlayed = Date.now(); }
+                localStorage.setItem('runner_profiles_v6', JSON.stringify(users));
+                this.selectUser(user);
+            },
+
+            selectUser: function(user) {
+                this.user = user;
+                localStorage.setItem('last_runner_user', user.name);
+                ui.showReady(user);
+            },
+
+            // PHASE 1: HOVER MODE (Wait for Tap)
+            enterHoverMode: function() {
+                this.running = false;
+                this.isHovering = true;
+                this.score = 0;
+                this.py = window.innerHeight / 2;
+                this.vy = 0;
+                this.obstacles = [];
+                
+                ui.hideOverlay();
+                document.getElementById('player').style.display = 'block';
+                document.getElementById('player').innerHTML = SVGS[this.user.char || 'bird'];
+                document.getElementById('hud').style.display = 'block';
+                document.getElementById('score-display').innerText = '0';
+                document.getElementById('best-score-display').innerText = `BEST: ${this.user.best}`;
+                document.getElementById('tap-hint').style.display = 'block';
+                
+                document.querySelectorAll('.obstacle').forEach(e => e.remove());
+
+                if(this.loopId) cancelAnimationFrame(this.loopId);
+                this.loopId = requestAnimationFrame(t => this.loop(t));
+                
+                // TRACK START (UMAMI)
+                if(typeof umami !== 'undefined') umami.track('Runner Start', { user: this.user.name });
+            },
+
+            // PHASE 2: START PHYSICS
+            startPhysics: function() {
+                this.isHovering = false;
+                this.running = true;
+                this.vy = this.JUMP; 
+                this.lastTime = performance.now();
+                this.lastSpawn = performance.now();
+                document.getElementById('tap-hint').style.display = 'none';
+            },
+
+            loop: function(t) {
+                // 1. HOVER LOGIC
+                if(this.isHovering) {
+                    const hoverOffset = Math.sin(t / 300) * 10;
+                    const el = document.getElementById('player');
+                    el.style.top = `${this.py + hoverOffset}px`;
+                    el.style.transform = `rotate(0deg)`;
+                    this.loopId = requestAnimationFrame(time => this.loop(time));
+                    return;
+                }
+
+                if(!this.running) return;
+                
+                const dt = t - this.lastTime;
+                this.lastTime = t;
+                let scale = dt / 16.6;
+                if(scale > 3) scale = 1; 
+
+                // 2. PHYSICS
+                this.vy += this.GRAVITY * scale;
+                this.py += this.vy * scale;
+
+                if(this.py < 0 || this.py > window.innerHeight - 40) return this.end();
+
+                // 3. SPAWN
+                if(t - this.lastSpawn > this.INTERVAL) {
+                    this.spawn();
+                    this.lastSpawn = t;
+                }
+
+                // 4. OBSTACLES & COLLISION
+                const pRect = { l: window.innerWidth * 0.2 + 5, r: window.innerWidth * 0.2 + 35, t: this.py + 5, b: this.py + 35 };
+                
+                for(let i = this.obstacles.length - 1; i >= 0; i--) {
+                    let o = this.obstacles[i];
+                    o.x -= this.SPEED * scale;
+                    o.elTop.style.transform = `translateX(${o.x}px)`;
+                    o.elBot.style.transform = `translateX(${o.x}px)`;
+
+                    const oRight = o.x + 60;
+                    if(oRight > pRect.l && o.x < pRect.r) {
+                        if(pRect.t < o.topH || pRect.b > o.topH + this.GAP) return this.end();
+                    }
+
+                    if(!o.passed && oRight < pRect.l) {
+                        this.score++;
+                        o.passed = true;
+                        document.getElementById('score-display').innerText = this.score;
+                    }
+
+                    if(oRight < -50) {
+                        o.elTop.remove();
+                        o.elBot.remove();
+                        this.obstacles.splice(i, 1);
+                    }
+                }
+
+                // 5. RENDER
+                const el = document.getElementById('player');
+                el.style.top = `${this.py}px`;
+                el.style.transform = `rotate(${Math.min(Math.max(this.vy * 3, -25), 90)}deg)`;
+
+                this.loopId = requestAnimationFrame(time => this.loop(time));
+            },
+
+            spawn: function() {
+                const min = 50;
+                const max = window.innerHeight - this.GAP - min;
+                const h = Math.random() * (max - min) + min;
+                
+                const t = document.createElement('div');
+                t.className = 'obstacle top';
+                t.style.height = `${h}px`;
+                t.style.transform = `translateX(${window.innerWidth + 60}px)`;
+
+                const b = document.createElement('div');
+                b.className = 'obstacle bottom';
+                b.style.height = `${window.innerHeight - this.GAP - h}px`;
+                b.style.transform = `translateX(${window.innerWidth + 60}px)`;
+
+                document.getElementById('game-container').appendChild(t);
+                document.getElementById('game-container').appendChild(b);
+
+                this.obstacles.push({ x: window.innerWidth + 60, topH: h, passed: false, elTop: t, elBot: b });
+            },
+
+            end: function() {
+                this.running = false;
+                cancelAnimationFrame(this.loopId);
+                const users = JSON.parse(localStorage.getItem('runner_profiles_v6') || '[]');
+                let u = users.find(user => user.name === this.user.name);
+                let isBest = false;
+                if(u) {
+                    if(this.score > u.best) { u.best = this.score; isBest = true; }
+                    u.lastPlayed = Date.now();
+                    u.char = this.user.char;
+                    this.user = u;
+                }
+                localStorage.setItem('runner_profiles_v6', JSON.stringify(users));
+                
+                // TRACK DEATH (UMAMI)
+                if(typeof umami !== 'undefined') umami.track('Runner Death', { score: this.score });
+                
+                ui.showGameOver(this.score, isBest);
+            },
+
+            jump: function(e) {
+                // *** 3. CRITICAL FIX FOR ARCADE BUTTON ***
+                const target = e.target;
+                
+                // If user touches a link (the arcade button), let it happen
+                if(target.closest('a')) return; 
+
+                // If user touches UI buttons/inputs, let them happen
+                if(target.closest('.btn') || target.closest('.new-user-btn') || target.closest('input') || target.closest('.profile-item') || target.closest('.char-option')) return;
+                
+                // OTHERWISE, IT IS A GAME TAP -> Prevent Scroll
+                if(e.cancelable && e.type === 'touchstart') e.preventDefault();
+                
+                if(this.isHovering) {
+                    this.startPhysics();
+                    return;
+                }
+
+                if(this.running) this.vy = this.JUMP;
+            }
+        };
+
+        // --- EVENTS ---
+        // Passive false is required to prevent scrolling
+        window.addEventListener('touchstart', e => game.jump(e), { passive: false });
+        window.addEventListener('mousedown', e => game.jump(e));
+        window.addEventListener('keydown', e => {
+            if(e.code === 'Space' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                if(game.isHovering) game.startPhysics();
+                else if(game.running) game.vy = game.JUMP;
+            }
+        });
+
+        game.init();
+    </script>
+</body>
+</html>

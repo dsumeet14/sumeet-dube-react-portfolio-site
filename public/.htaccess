@@ -1,0 +1,20 @@
+# --- MIME types (Synology Apache may not set these correctly) ---
+AddType application/javascript .js .mjs
+AddType text/css .css
+AddType application/json .json
+AddType image/svg+xml .svg
+AddType font/woff2 .woff2
+AddType font/woff .woff
+
+# --- SPA fallback ---
+RewriteEngine On
+
+# If an existing asset or directory is requested, serve it
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Skip API routes — let them pass through to backend
+RewriteCond %{REQUEST_URI} !^/api/
+
+# Everything else → index.html (SPA fallback)
+RewriteRule ^ index.html [QSA,L]

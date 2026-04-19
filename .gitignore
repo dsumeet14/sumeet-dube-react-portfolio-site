@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+mysite-ai/node_modules/
+
+# Build artifacts
+dist/
+mysite-ai/dist/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+mysite-ai/.env
+mysite-ai/.env.*
+!mysite-ai/.env.example
+*.pem
+*.key
+*.crt
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local cache
+.cache/
+
+# Private NAS / infra configuration (not for public repo)
+nginx.conf
+mysite-ai/compose.yaml
+mysite-ai/docker-compose.yml
+mysite-ai/docker-compose.yaml
+compose.override.yaml
+compose.override.yml
